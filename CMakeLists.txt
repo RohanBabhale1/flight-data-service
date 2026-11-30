@@ -1,32 +1,19 @@
-cmake_minimum_required(VERSION 3.15)
-project(FlightDataService VERSION 1.0.0 LANGUAGES CXX)
- 
+cmake_minimum_required(VERSION 3.16)
+project(FlightDataService LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_CXX_STANDARD_REQUIRED True)
- 
-include_directories(include)
-include_directories(third_party)
-include_directories(.)
- 
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 find_package(CURL REQUIRED)
 find_package(Threads REQUIRED)
- 
-set(SOURCES
-    src/main.cpp
-    src/models/Flight.cpp
-    src/models/Airport.cpp
-    src/services/APIClient.cpp
-    src/services/DataService.cpp
-    src/server/RestServer.cpp
-)
- 
-add_executable(flight_service ${SOURCES})
- 
-target_link_libraries(flight_service
-    CURL::libcurl
-    Threads::Threads
-)
- 
-target_compile_options(flight_service PRIVATE -Wall -Wextra -O2)
- 
-message(STATUS "CMake configuration complete. Run: make")
+find_package(nlohmann_json CONFIG REQUIRED)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(HTTPLIB REQUIRED IMPORTED_TARGET cpp-httplib)
+add_executable(flight_service src/main.cpp src/APIClient.cpp src/DataService.cpp src/RestServer.cpp)
+target_include_directories(flight_service PRIVATE include)
+target_link_libraries(flight_service PRIVATE CURL::libcurl Threads::Threads nlohmann_json::nlohmann_json PkgConfig::HTTPLIB)
+include(CTest)
+if(BUILD_TESTING)
+  add_executable(flight_unit tests/flight_unit.cpp src/APIClient.cpp src/DataService.cpp)
+  target_include_directories(flight_unit PRIVATE include)
+  target_link_libraries(flight_unit PRIVATE CURL::libcurl Threads::Threads nlohmann_json::nlohmann_json PkgConfig::HTTPLIB)
+  add_test(NAME flight_unit COMMAND flight_unit)
+endif()

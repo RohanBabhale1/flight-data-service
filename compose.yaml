@@ -1,0 +1,13 @@
+services:
+  flightboard:
+    build: .
+    ports:
+      - "8080:10000"
+    env_file: .env
+    environment:
+      PORT: "10000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:10000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

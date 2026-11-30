@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: flight-data-service
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: OPENSKY_CLIENT_ID
+        sync: false
+      - key: OPENSKY_CLIENT_SECRET
+        sync: false
+      - key: CACHE_TTL_SECONDS
+        value: '120'
