@@ -13,7 +13,9 @@ size_t header(char* p,size_t s,size_t n,void* u){std::string h(p,s*n);auto pos=h
 Reply request(const std::string& url,const std::string& bearer={},const std::string& body={}){
     std::unique_ptr<CURL,decltype(&curl_easy_cleanup)> c(curl_easy_init(),curl_easy_cleanup);if(!c)throw ApiError(503,"HTTP initialization failed",60);
     Reply r;curl_slist* raw=nullptr;if(!bearer.empty())raw=curl_slist_append(raw,("Authorization: Bearer "+bearer).c_str());if(!body.empty())raw=curl_slist_append(raw,"Content-Type: application/x-www-form-urlencoded");std::unique_ptr<curl_slist,decltype(&curl_slist_free_all)> headers(raw,curl_slist_free_all);
-    curl_easy_setopt(c.get(),CURLOPT_URL,url.c_str());curl_easy_setopt(c.get(),CURLOPT_HTTPHEADER,raw);curl_easy_setopt(c.get(),CURLOPT_WRITEFUNCTION,write);curl_easy_setopt(c.get(),CURLOPT_WRITEDATA,&r.body);curl_easy_setopt(c.get(),CURLOPT_HEADERFUNCTION,header);curl_easy_setopt(c.get(),CURLOPT_HEADERDATA,&r);curl_easy_setopt(c.get(),CURLOPT_TIMEOUT,15L);curl_easy_setopt(c.get(),CURLOPT_CONNECTTIMEOUT,10L);curl_easy_setopt(c.get(),CURLOPT_NOSIGNAL,1L);curl_easy_setopt(c.get(),CURLOPT_USERAGENT,"Flightboard/3.0");if(!body.empty())curl_easy_setopt(c.get(),CURLOPT_POSTFIELDS,body.c_str());
+    curl_easy_setopt(c.get(),CURLOPT_URL,url.c_str());curl_easy_setopt(c.get(),CURLOPT_HTTPHEADER,raw);
+    curl_easy_setopt(c.get(), CURLOPT_IPRESOLVE, CURL_IPRESOLVE_V4);
+    curl_easy_setopt(c.get(),CURLOPT_WRITEFUNCTION,write);curl_easy_setopt(c.get(),CURLOPT_WRITEDATA,&r.body);curl_easy_setopt(c.get(),CURLOPT_HEADERFUNCTION,header);curl_easy_setopt(c.get(),CURLOPT_HEADERDATA,&r);curl_easy_setopt(c.get(),CURLOPT_TIMEOUT,15L);curl_easy_setopt(c.get(),CURLOPT_CONNECTTIMEOUT,10L);curl_easy_setopt(c.get(),CURLOPT_NOSIGNAL,1L);curl_easy_setopt(c.get(),CURLOPT_USERAGENT,"Flightboard/3.0");if(!body.empty())curl_easy_setopt(c.get(),CURLOPT_POSTFIELDS,body.c_str());
     CURLcode result = curl_easy_perform(c.get());
 
     if (result != CURLE_OK) {
