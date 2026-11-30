@@ -1,3 +1,4 @@
+#include <iostream>
 #include "FlightService.h"
 #include <curl/curl.h>
 #include <cstdlib>
@@ -12,8 +13,22 @@ size_t header(char* p,size_t s,size_t n,void* u){std::string h(p,s*n);auto pos=h
 Reply request(const std::string& url,const std::string& bearer={},const std::string& body={}){
     std::unique_ptr<CURL,decltype(&curl_easy_cleanup)> c(curl_easy_init(),curl_easy_cleanup);if(!c)throw ApiError(503,"HTTP initialization failed",60);
     Reply r;curl_slist* raw=nullptr;if(!bearer.empty())raw=curl_slist_append(raw,("Authorization: Bearer "+bearer).c_str());if(!body.empty())raw=curl_slist_append(raw,"Content-Type: application/x-www-form-urlencoded");std::unique_ptr<curl_slist,decltype(&curl_slist_free_all)> headers(raw,curl_slist_free_all);
-    curl_easy_setopt(c.get(),CURLOPT_URL,url.c_str());curl_easy_setopt(c.get(),CURLOPT_HTTPHEADER,raw);curl_easy_setopt(c.get(),CURLOPT_WRITEFUNCTION,write);curl_easy_setopt(c.get(),CURLOPT_WRITEDATA,&r.body);curl_easy_setopt(c.get(),CURLOPT_HEADERFUNCTION,header);curl_easy_setopt(c.get(),CURLOPT_HEADERDATA,&r);curl_easy_setopt(c.get(),CURLOPT_TIMEOUT,8L);curl_easy_setopt(c.get(),CURLOPT_CONNECTTIMEOUT,5L);curl_easy_setopt(c.get(),CURLOPT_NOSIGNAL,1L);curl_easy_setopt(c.get(),CURLOPT_USERAGENT,"Flightboard/3.0");if(!body.empty())curl_easy_setopt(c.get(),CURLOPT_POSTFIELDS,body.c_str());
-    if(curl_easy_perform(c.get())!=CURLE_OK)throw ApiError(503,"Unable to retrieve OpenSky data",60);curl_easy_getinfo(c.get(),CURLINFO_RESPONSE_CODE,&r.status);return r;
+    curl_easy_setopt(c.get(),CURLOPT_URL,url.c_str());curl_easy_setopt(c.get(),CURLOPT_HTTPHEADER,raw);curl_easy_setopt(c.get(),CURLOPT_WRITEFUNCTION,write);curl_easy_setopt(c.get(),CURLOPT_WRITEDATA,&r.body);curl_easy_setopt(c.get(),CURLOPT_HEADERFUNCTION,header);curl_easy_setopt(c.get(),CURLOPT_HEADERDATA,&r);curl_easy_setopt(c.get(),CURLOPT_TIMEOUT,15L);curl_easy_setopt(c.get(),CURLOPT_CONNECTTIMEOUT,10L);curl_easy_setopt(c.get(),CURLOPT_NOSIGNAL,1L);curl_easy_setopt(c.get(),CURLOPT_USERAGENT,"Flightboard/3.0");if(!body.empty())curl_easy_setopt(c.get(),CURLOPT_POSTFIELDS,body.c_str());
+    CURLcode result = curl_easy_perform(c.get());
+
+    if (result != CURLE_OK) {
+        std::cerr << "[OpenSky] Request failed"
+                << " | URL: " << url
+                << " | CURL code: " << static_cast<int>(result)
+                << " | Error: " << curl_easy_strerror(result)
+                << std::endl;
+
+        throw ApiError(
+            503,
+            "Unable to retrieve OpenSky data",
+            60
+        );
+    }
 }
 std::string encode(const std::string& v){auto p=curl_easy_escape(nullptr,v.c_str(),v.size());if(!p)throw ApiError(503,"Credential encoding failed",60);std::string out(p);curl_free(p);return out;}
 }
